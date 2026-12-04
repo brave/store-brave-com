@@ -16,11 +16,11 @@ publicHoistPattern:
 
 overrides:
   '@graphql-tools/utils@<=12.0.0': ^12.0.1
-  '@storybook/core@>=8.0.0 <8.6.19': ^8.6.19
-  cookie@<0.7.0: ^0.7.0
-  minimatch@>=7.0.0 <11.0.1: ^11.0.1
-  postcss-selector-parser@<7.1.6: ^7.1.6
+  '@graphql-tools/utils@>=10.10.1 <=12.0.1': ^12.0.2
+  minimatch@<11.0.10: ^11.0.10
 
 verifyDepsBeforeRun: install
 
 engineStrict: true
+minimumReleaseAgeExclude:
+  - minimatch@11.0.10
