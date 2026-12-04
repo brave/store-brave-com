@@ -11,14 +11,14 @@
     "start": "keystone start"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "3.1164.0",
-    "@aws-sdk/lib-storage": "3.1164.0",
-    "@aws-sdk/util-endpoints": "3.996.55",
+    "@aws-sdk/client-s3": "3.1179.0",
+    "@aws-sdk/lib-storage": "3.1179.0",
+    "@aws-sdk/util-endpoints": "3.996.59",
     "@keystone-6/auth": "9.0.0",
     "@keystone-6/core": "7.0.0",
     "@keystone-6/fields-document": "10.0.0",
     "@sentry/node": "10.78.0",
-    "@stablelib/base64": "2.0.1",
+    "@stablelib/base64": "2.0.2",
     "@stablelib/utf8": "2.1.0",
     "dotenv": "17.4.2",
     "graphql": "16.15.0",
