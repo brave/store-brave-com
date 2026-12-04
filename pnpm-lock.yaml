@@ -173,13 +173,6 @@ importers:
 
   .:
     dependencies:
-      '@sentry/node':
-        specifier: 10.78.0
-        version: 10.78.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(supports-color@7.2.0)
-      isomorphic-dompurify:
-        specifier: 3.23.0
-        version: 3.23.0
-    devDependencies:
       '@brave/leo':
         specifier: github:brave/leo#55d9ea6e182df22dc046f693576c499aec25166d
         version: https://codeload.github.com/brave/leo/tar.gz/55d9ea6e182df22dc046f693576c499aec25166d(@babel/core@7.29.13(supports-color@7.2.0))(postcss-load-config@6.0.1(jiti@1.21.7)(postcss@8.5.32)(yaml@2.9.1))(postcss@8.5.32)(sass@1.108.1)(storybook@8.6.19(prettier@3.9.10)(supports-color@7.2.0))(typescript@6.0.3)(yaml@2.9.1)
@@ -210,6 +203,9 @@ importers:
       '@graphql-codegen/typescript-operations':
         specifier: 6.2.0
         version: 6.2.0(graphql@16.15.0)
+      '@sentry/node':
+        specifier: 10.78.0
+        version: 10.78.0(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(supports-color@7.2.0)
       '@stablelib/base64':
         specifier: 2.0.1
         version: 2.0.1
@@ -237,6 +233,9 @@ importers:
       graphql-request:
         specifier: 7.4.0
         version: 7.4.0(graphql@16.15.0)
+      isomorphic-dompurify:
+        specifier: 3.23.0
+        version: 3.23.0
       libphonenumber-js:
         specifier: 1.13.15
         version: 1.13.15
