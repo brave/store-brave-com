@@ -1,21 +1,23 @@
-import { list, graphql } from '@keystone-6/core';
+import { list, gWithContext } from '@keystone-6/core';
 import slugify from 'slugify';
 
 import { allowAll } from '@keystone-6/core/access';
 import {
   text,
   relationship,
-  password,
   json,
   virtual,
   checkbox,
   timestamp
 } from '@keystone-6/core/fields';
+import { password } from '@keystone-6/auth';
 
-import { Lists, Context } from '.keystone/types';
+import type { Lists, Context } from './generated/keystone/types';
 import { findAndDownloadImages } from './utils';
 
-export const lists: Lists = {
+const g = gWithContext<Context>();
+
+export const lists = {
   // Here we define the user list.
   User: list({
     access: allowAll,
@@ -25,8 +27,7 @@ export const lists: Lists = {
       name: text({ validation: { isRequired: true } }),
       email: text({
         validation: { isRequired: true },
-        isIndexed: 'unique',
-        isFilterable: true
+        isIndexed: 'unique'
       }),
       // The password field takes care of hiding details and hashing values
       password: password({ validation: { isRequired: true } })
@@ -46,7 +47,6 @@ export const lists: Lists = {
       isFeatured: checkbox(),
       slug: text({
         isIndexed: 'unique',
-        isFilterable: true,
         ui: {
           itemView: { fieldMode: 'read', fieldPosition: 'sidebar' },
           listView: { fieldMode: 'read' },
@@ -95,12 +95,7 @@ export const lists: Lists = {
       category: relationship({
         ref: 'Category.products',
         ui: {
-          displayMode: 'cards',
-          cardFields: ['name'],
-          inlineEdit: { fields: ['name'] },
-          linkToItem: true,
-          inlineConnect: true,
-          inlineCreate: { fields: ['name'] }
+          displayMode: 'select'
         }
       }),
       priceRange: virtual({
@@ -109,17 +104,15 @@ export const lists: Lists = {
           listView: { fieldMode: 'hidden' }
         },
         field: (lists) =>
-          graphql.field({
-            type: graphql.list(graphql.Float),
-            async resolve(item, args, _context) {
-              const context = _context as Context;
-              const { variants } = await context.query.Product.findOne({
-                where: { id: item.id.toString() },
-                query: `variants { details }`
+          g.field({
+            type: g.list(g.Float),
+            async resolve(item, args, context) {
+              const variants = await context.db.Variant.findMany({
+                where: { product: { id: { equals: item.id } } }
               });
 
-              const variantPrices = variants.map((v: Lists.Variant.Item) => {
-                const details = v.details as any;
+              const variantPrices = variants.map((v) => {
+                const details = v.details as { price: string };
                 return parseFloat(details.price);
               });
 
@@ -135,17 +128,15 @@ export const lists: Lists = {
           listView: { fieldMode: 'hidden' }
         },
         field: (lists) =>
-          graphql.field({
+          g.field({
             type: lists.Variant.types.output,
-            async resolve(item, args, _context) {
-              const context = _context as Context;
-              const { variants } = await context.query.Product.findOne({
-                where: { id: item.id.toString() },
-                query: `variants(take: 1, orderBy: { printfulVariantId: asc }) { id }`
+            async resolve(item, args, context) {
+              const [variant] = await context.db.Variant.findMany({
+                where: { product: { id: { equals: item.id } } },
+                orderBy: { printfulVariantId: 'asc' },
+                take: 1
               });
-              if (variants.length > 0) {
-                return context.db.Variant.findOne({ where: { id: variants[0].id } });
-              }
+              return variant;
             }
           })
       }),
@@ -153,9 +144,9 @@ export const lists: Lists = {
         ref: 'Variant.product',
         many: true,
         ui: {
+          displayMode: 'table',
           hideCreate: true,
-          removeMode: 'none',
-          itemView: { fieldMode: 'read', fieldPosition: 'sidebar' },
+          itemView: { fieldMode: 'read' },
           listView: { fieldMode: 'read' }
         }
       })
@@ -166,10 +157,10 @@ export const lists: Lists = {
       },
       beforeOperation: async ({ item, operation, context }) => {
         if (operation === 'delete') {
-          const variants = await context.query.Variant.findMany({
+          const variants = await context.db.Variant.findMany({
             where: { product: { id: { equals: item.id } } }
           });
-          await context.query.Variant.deleteMany({
+          await context.db.Variant.deleteMany({
             where: variants.map((v) => ({ id: v.id }))
           });
         }
@@ -181,14 +172,12 @@ export const lists: Lists = {
     access: allowAll,
     fields: {
       permalink: virtual({
-        field: graphql.field({
-          type: graphql.String,
-          async resolve(item, args, _context) {
-            const context = _context as Context;
-            const { product } = await context.query.Variant.findOne({
-              where: { id: item.id.toString() },
-              query: `product { slug }`
-            });
+        field: g.field({
+          type: g.String,
+          async resolve(item, args, context) {
+            if (!item.productId) return;
+            const product = await context.db.Product.findOne({ where: { id: item.productId } });
+            if (!product) return;
             return `/p/${product.slug}/${item.printfulVariantId}/`;
           }
         })
@@ -208,7 +197,7 @@ export const lists: Lists = {
       }
     },
     ui: {
-      isHidden: true
+      hideNavigation: true
     }
   }),
 
@@ -218,7 +207,6 @@ export const lists: Lists = {
       name: text(),
       slug: text({
         isIndexed: 'unique',
-        isFilterable: true,
         ui: {
           itemView: { fieldMode: 'read' },
           listView: { fieldMode: 'read' },
@@ -236,7 +224,7 @@ export const lists: Lists = {
       products: relationship({ ref: 'Product.category', many: true })
     },
     ui: {
-      isHidden: true
+      hideNavigation: true
     }
   }),
 
@@ -245,7 +233,6 @@ export const lists: Lists = {
     fields: {
       idempotency_key: text({
         isIndexed: 'unique',
-        isFilterable: true,
         validation: { isRequired: true },
         ui: {
           itemView: { fieldMode: 'read' },
@@ -255,7 +242,7 @@ export const lists: Lists = {
       })
     },
     ui: {
-      isHidden: true
+      hideNavigation: true
     }
   }),
 
@@ -282,7 +269,7 @@ export const lists: Lists = {
       })
     },
     ui: {
-      isHidden: true
+      hideNavigation: true
     }
   })
-};
+} satisfies Lists;

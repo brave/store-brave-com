@@ -15,7 +15,7 @@
  */
 
 import type { Request, Response } from 'express';
-import type { Context } from '.keystone/types';
+import type { Context } from '../generated/keystone/types';
 import { printfulApi, upsertProduct } from '../utils';
 
 // @ts-ignore
@@ -25,14 +25,19 @@ export async function syncStore(req: Request, res: Response) {
   const { context } = req as typeof req & { context: Context };
 
   try {
-    const products =
-      (await context.query.Product.findMany({
-        query:
-          'name printfulProductId description thumbnail filters sizingCharts variants { printfulVariantId }'
-      })) ?? [];
-    const existingProductIds: Array<any> = [];
+    const products = await context.prisma.product.findMany({
+      select: {
+        name: true,
+        printfulProductId: true,
+        description: true,
+        thumbnail: true,
+        filters: true,
+        sizingCharts: true,
+        variants: { select: { printfulVariantId: true } }
+      }
+    });
+    const existingProductIds: Array<string> = [];
     const existingProducts: Map<string, any> = new Map();
-    products.map((product) => product.printfulProductId);
     for (let product of products) {
       existingProductIds.push(product.printfulProductId);
       existingProducts.set(product.printfulProductId, product);
@@ -60,7 +65,7 @@ export async function syncStore(req: Request, res: Response) {
           .filter((pId) => !allProducts.some((i) => i.printfulProductId === pId))
           .map((pId) => ({ printfulProductId: pId }))
       );
-    await context.query.Product.deleteMany({
+    await context.db.Product.deleteMany({
       where: staleProductIds
     });
 
@@ -91,13 +96,13 @@ export async function syncStore(req: Request, res: Response) {
         p.variants.forEach((v: any) => syncedVariantIds.push(v.printfulVariantId));
       });
 
-    const deletedVariants = await context.query.Variant.findMany({
+    const deletedVariants = await context.db.Variant.findMany({
       where: { printfulVariantId: { notIn: syncedVariantIds } },
-      query: 'printfulVariantId'
+      select: { printfulVariantId: true }
     });
 
     if (deletedVariants.length) {
-      await context.query.Variant.deleteMany({
+      await context.db.Variant.deleteMany({
         where: deletedVariants.map((v) => ({ printfulVariantId: v.printfulVariantId }))
       });
     }
