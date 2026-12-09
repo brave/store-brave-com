@@ -26,6 +26,8 @@ export default function DecryptRecipient() {
         } catch (e) {
           toastQueue.critical('Could not decrypt string.');
         }
+      } else {
+        toastQueue.critical(respBody.message ?? 'Could not fetch key.');
       }
       setLoading(false);
     }

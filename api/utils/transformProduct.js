@@ -30,7 +30,11 @@ export async function transformProduct(productId, options) {
 
   const sizingCharts =
     !options.existingProductIds.includes(productId) &&
-    (await printfulApi(`/products/${productDetails.id}/sizes`));
+    (await printfulApi(`/products/${productDetails.id}/sizes`).catch((e) => {
+      console.log(`Sizes: /products/${productDetails.id}/sizes`);
+      console.log(e.message);
+      return null;
+    }));
 
   /** @type {Product} */
   const product = {
@@ -79,11 +83,6 @@ export async function transformProduct(productId, options) {
         try {
           const { id, name, retail_price, sku, currency, files, variant_id } = variant;
           const response = await printfulApi(`/products/variant/${variant.variant_id}`);
-
-          // Handle discontinued variants
-          if (Object.values(errors).includes(response)) {
-            throw new Error(response);
-          }
 
           const {
             product,

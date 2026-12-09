@@ -10,8 +10,11 @@ export default function SyncStore() {
   async function sync() {
     setLoading(true);
     const response = await fetch('/rest/sync-store');
-    if ((await response.json()).complete) {
+    const respBody = await response.json();
+    if (respBody.complete) {
       toastQueue.positive('Success! Products synced from Printful.');
+    } else {
+      toastQueue.critical(respBody.message ?? 'Could not sync products.');
     }
     setLoading(false);
   }
