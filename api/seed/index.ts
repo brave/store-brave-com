@@ -1,8 +1,8 @@
-import { KeystoneContext } from '@keystone-6/core/types';
+import type { Context } from '../generated/keystone/types';
 import products from './products';
 import variants from './variants';
 
-export async function seedDB(context: KeystoneContext) {
+export async function seedDB(context: Context) {
   await context.db.Product.createMany({
     data: products
   });

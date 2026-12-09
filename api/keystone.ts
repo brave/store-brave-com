@@ -7,29 +7,39 @@ You can find all the config options in our docs here: https://keystonejs.com/doc
 */
 
 import { config } from '@keystone-6/core';
+import { PrismaPg } from '@prisma/adapter-pg';
 
 const { DB_URL } = process.env;
+const DB_CONNECTION_STRING = `postgresql://${DB_URL}/keystone`;
+const IS_LOCAL_DB = ['localhost', '127.0.0.1', '[::1]'].includes(
+  new URL(DB_CONNECTION_STRING).hostname
+);
 
 // Look in the schema file for how we define our lists, and how users interact with them through graphql or the Admin UI
 import { lists } from './schema';
 
 // Keystone auth is configured separately - check out the basic auth setup we are importing from our auth file.
-import { withAuth, session } from './auth';
+import { withAuth, getSession } from './auth';
 
 import type { Request, Response } from 'express';
-import type { Context } from '.keystone/types';
+import type { Context, TypeInfo } from './generated/keystone/types';
 import { seedDB } from './seed';
 import { syncStore } from './routes/syncStore';
 import { purgeOldShippingDataKeys } from './utils';
 
 export default withAuth(
   // Using the config function helps typescript guide you to the available options.
-  config({
+  config<TypeInfo>({
     // the db sets the database provider - we're using sqlite for the fastest startup experience
     db: {
       provider: 'postgresql',
-      useMigrations: true,
-      url: `postgresql://${DB_URL}/keystone`,
+      prismaClientOptions: () => ({
+        adapter: new PrismaPg({
+          connectionString: DB_CONNECTION_STRING,
+          ssl: IS_LOCAL_DB ? undefined : { rejectUnauthorized: false },
+          connectionTimeoutMillis: 5_000
+        })
+      }),
       prismaClientPath: './prisma-client',
       onConnect: async (context) => {
         if (process.argv.includes('--seed-db')) {
@@ -47,20 +57,30 @@ export default withAuth(
     // This config allows us to set up features of the Admin UI https://keystonejs.com/docs/apis/config#ui
     ui: {
       // For our starter, we check that someone has session data before letting them see the Admin UI.
-      isAccessAllowed: (context) => !!context.session?.data
+      isAccessAllowed: (context) => !!context.session?.user
     },
     lists,
-    session,
+    getSession,
     server: {
       extendExpressApp: (app, commonContext) => {
         app.use('/rest', async (req, res, next) => {
-          (req as any).context = await commonContext.withRequest(req, res);
+          const headers = new Headers();
+          for (const [key, value] of Object.entries(req.headers)) {
+            for (const inner of [value ?? []].flat()) headers.append(key, inner);
+          }
+          const context = await commonContext.withHeaders(headers);
+          (req as typeof req & { context: Context }).context = context;
+
+          if (!context.session?.user) {
+            res.status(401).json({ message: 'Unauthorised' });
+            return;
+          }
           next();
         });
 
         app.get('/rest/sync-store', syncStore);
 
-        app.get('/rest/keys/:keyId', async (req: Request, res: Response) => {
+        app.get('/rest/keys/:keyId', async (req: Request<{ keyId: string }>, res: Response) => {
           const { context } = req as typeof req & { context: Context };
           const { keyId } = req.params;
 
