@@ -1,20 +1,17 @@
-/** @jsxRuntime classic */
-/** @jsx jsx */
-
 import { useState } from 'react';
 import { PageContainer } from '@keystone-6/core/admin-ui/components';
-import { jsx, Heading, Stack, Box } from '@keystone-ui/core';
-import { Button } from '@keystone-ui/button';
-import { TextInput, FieldContainer, FieldLabel } from '@keystone-ui/fields';
+import { Box, VStack } from '@keystar/ui/layout';
+import { Button } from '@keystar/ui/button';
+import { TextField } from '@keystar/ui/text-field';
+import { Heading } from '@keystar/ui/typography';
+import { toastQueue } from '@keystar/ui/toast';
 import { decrypt } from '../../utils/decrypt';
-import { ToastProvider, useToasts } from '@keystone-ui/toast';
 
 export default function DecryptRecipient() {
   const [isLoading, setLoading] = useState(false);
   const [keyId, setKeyId] = useState('');
   const [encryptedString, setEncryptedString] = useState('');
   const [decryptedString, setDecryptedString] = useState(null as object | null);
-  const { addToast } = useToasts();
 
   async function decryptString() {
     if (keyId && encryptedString) {
@@ -27,49 +24,47 @@ export default function DecryptRecipient() {
           const decrypted = decrypt(encryptedString, respBody.key);
           setDecryptedString(decrypted);
         } catch (e) {
-          addToast({ title: 'Error', message: 'Could not decrypt string.', tone: 'negative' });
+          toastQueue.critical('Could not decrypt string.');
         }
+      } else {
+        toastQueue.critical(respBody.message ?? 'Could not fetch key.');
       }
       setLoading(false);
     }
   }
 
   return (
-    <PageContainer header={<Heading type="h3">Decrypt recipient</Heading>}>
+    <PageContainer header={<Heading size="small">Decrypt recipient</Heading>}>
       <h4>Decrypt recipient info</h4>
       <p>
         To inspect recipient info provided to stripe, please paste the keyId and encrypted recipient
         string in the boxes below.
       </p>
-      <Stack width="100%" gap="large">
-        <FieldContainer>
-          <FieldLabel>Key ID</FieldLabel>
-          <TextInput value={keyId} onChange={(e) => setKeyId(e.target.value)} />
-        </FieldContainer>
-        <FieldContainer>
-          <FieldLabel>Encrypted recipient string</FieldLabel>
-          <TextInput value={encryptedString} onChange={(e) => setEncryptedString(e.target.value)} />
-        </FieldContainer>
+      <VStack gap="large" width="100%">
+        <TextField label="Key ID" value={keyId} onChange={setKeyId} />
+        <TextField
+          label="Encrypted recipient string"
+          value={encryptedString}
+          onChange={setEncryptedString}
+        />
         <Button
+          alignSelf="start"
+          prominence="high"
+          tone="accent"
+          isPending={isLoading}
           isDisabled={!keyId || !encryptedString}
-          isLoading={isLoading}
-          size="medium"
-          tone="active"
-          weight="bold"
-          onClick={decryptString}
+          onPress={decryptString}
         >
           Decrypt
         </Button>
         {decryptedString && (
-          <Box background="neutral100" padding="medium" rounding="medium">
+          <Box backgroundColor="surfaceSecondary" padding="medium" borderRadius="medium">
             <pre>
               <code>{JSON.stringify(decryptedString, null, 2)}</code>
             </pre>
           </Box>
         )}
-      </Stack>
-
-      <ToastProvider></ToastProvider>
+      </VStack>
     </PageContainer>
   );
 }

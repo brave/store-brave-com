@@ -2,15 +2,19 @@
 Welcome to the auth file! Here we have put a config to do basic auth in Keystone.
 
 `createAuth` is an implementation for an email-password login out of the box.
-`statelessSessions` is a base implementation of session logic.
+`jwtSessions` is a base implementation of session logic.
 
-For more on auth, check out: https://keystonejs.com/docs/apis/auth#authentication-api
+For more on auth, check out: https://keystonejs.com/docs/config/auth
 */
 
-import { createAuth } from '@keystone-6/auth';
+import { createAuth, jwtSessions } from '@keystone-6/auth';
+import type { Context, Lists } from './generated/keystone/types';
 
-// See https://keystonejs.com/docs/apis/session#session-api for the session docs
-import { statelessSessions } from '@keystone-6/core/session';
+declare module './generated/keystone/types' {
+  interface Session {
+    user: Pick<Lists.User.Item, 'id' | 'name'>;
+  }
+}
 
 let sessionSecret = process.env.SESSION_SECRET;
 
@@ -24,29 +28,34 @@ if (!sessionSecret) {
   }
 }
 
+// This defines how long people will remain logged in for.
+// This will get refreshed when they log back in.
+const sessionMaxAge = 60 * 60 * 24 * 30; // 30 days
+
+const sessionStrategy = jwtSessions({
+  maxAge: sessionMaxAge,
+  secret: sessionSecret
+});
+
+export async function getSession({ context }: { context: Context }) {
+  const token = await sessionStrategy.get({ context });
+  if (!token) return;
+
+  const user = await context.sudo().db.User.findOne({
+    where: { id: token.sub },
+    select: { name: true }
+  });
+
+  return user ? { user } : undefined;
+}
+
 // Here we define how auth relates to our schemas.
 // What we are saying here is that we want to use the list `User`, and to log in
 // we will need their email and password.
-const { withAuth } = createAuth({
+export const { withAuth } = createAuth<Lists.User.TypeInfo>({
   listKey: 'User',
   identityField: 'email',
-  sessionData: 'name',
-  secretField: 'password',
-  initFirstItem: {
-    // If there are no items in the database, keystone will ask you to create
-    // a new user, filling in these fields.
-    fields: ['name', 'email', 'password']
-  }
+  passwordField: 'password',
+  sessionStrategy,
+  getAuthenticatedItemId: context => context.session?.user.id
 });
-
-// This defines how long people will remain logged in for.
-// This will get refreshed when they log back in.
-let sessionMaxAge = 60 * 60 * 24 * 30; // 30 days
-
-// This defines how sessions should work. For more details, check out: https://keystonejs.com/docs/apis/session#session-api
-const session = statelessSessions({
-  maxAge: sessionMaxAge,
-  secret: sessionSecret!
-});
-
-export { withAuth, session };

@@ -12,7 +12,18 @@ export type Scalars = {
   JSON: { input: unknown; output: unknown; }
 };
 
-export type AuthenticatedItem = User;
+export type AuthenticationWithPasswordFailure = {
+  __typename?: 'AuthenticationWithPasswordFailure';
+  message: Scalars['String']['output'];
+};
+
+export type AuthenticationWithPasswordResult = AuthenticationWithPasswordFailure | AuthenticationWithPasswordSuccess;
+
+export type AuthenticationWithPasswordSuccess = {
+  __typename?: 'AuthenticationWithPasswordSuccess';
+  item: User;
+  sessionToken: Scalars['String']['output'];
+};
 
 export type BooleanFilter = {
   equals?: InputMaybe<Scalars['Boolean']['input']>;
@@ -91,12 +102,6 @@ export type CategoryWhereUniqueInput = {
   slug?: InputMaybe<Scalars['String']['input']>;
 };
 
-export type CreateInitialUserInput = {
-  email?: InputMaybe<Scalars['String']['input']>;
-  name?: InputMaybe<Scalars['String']['input']>;
-  password?: InputMaybe<Scalars['String']['input']>;
-};
-
 export type DateTimeFilter = {
   equals?: InputMaybe<Scalars['DateTime']['input']>;
   gt?: InputMaybe<Scalars['DateTime']['input']>;
@@ -127,7 +132,71 @@ export type KeystoneAdminMeta = {
 
 
 export type KeystoneAdminMetaListArgs = {
+  itemId?: InputMaybe<Scalars['ID']['input']>;
   key: Scalars['String']['input'];
+};
+
+export type KeystoneAdminUiActionMeta = {
+  __typename?: 'KeystoneAdminUIActionMeta';
+  graphql?: Maybe<KeystoneAdminUiActionMetaGraphQl>;
+  icon?: Maybe<Scalars['String']['output']>;
+  itemView?: Maybe<KeystoneAdminUiActionMetaItemView>;
+  key: Scalars['String']['output'];
+  label: Scalars['String']['output'];
+  listView: KeystoneAdminUiActionMetaListView;
+  messages: KeystoneAdminUiActionMetaMessages;
+};
+
+export type KeystoneAdminUiActionMetaGraphQl = {
+  __typename?: 'KeystoneAdminUIActionMetaGraphQL';
+  arguments: Array<KeystoneAdminUiActionMetaGraphQlArgument>;
+  names: KeystoneAdminUiActionMetaGraphQlNames;
+};
+
+export type KeystoneAdminUiActionMetaGraphQlArgument = {
+  __typename?: 'KeystoneAdminUIActionMetaGraphQLArgument';
+  name: Scalars['String']['output'];
+  source?: Maybe<Scalars['JSON']['output']>;
+  type: Scalars['String']['output'];
+};
+
+export type KeystoneAdminUiActionMetaGraphQlNames = {
+  __typename?: 'KeystoneAdminUIActionMetaGraphQLNames';
+  many?: Maybe<Scalars['String']['output']>;
+  one: Scalars['String']['output'];
+};
+
+export type KeystoneAdminUiActionMetaItemView = {
+  __typename?: 'KeystoneAdminUIActionMetaItemView';
+  actionMode: Scalars['JSON']['output'];
+  hidePrompt: Scalars['Boolean']['output'];
+  hideToast: Scalars['Boolean']['output'];
+  navigation: KeystoneAdminUiActionMetaItemViewNavigation;
+};
+
+export enum KeystoneAdminUiActionMetaItemViewNavigation {
+  Follow = 'follow',
+  Refetch = 'refetch',
+  Return = 'return'
+}
+
+export type KeystoneAdminUiActionMetaListView = {
+  __typename?: 'KeystoneAdminUIActionMetaListView';
+  actionMode: Scalars['JSON']['output'];
+};
+
+export type KeystoneAdminUiActionMetaMessages = {
+  __typename?: 'KeystoneAdminUIActionMetaMessages';
+  fail: Scalars['String']['output'];
+  failMany?: Maybe<Scalars['String']['output']>;
+  prompt: Scalars['String']['output'];
+  promptConfirmLabel: Scalars['String']['output'];
+  promptConfirmLabelMany?: Maybe<Scalars['String']['output']>;
+  promptMany?: Maybe<Scalars['String']['output']>;
+  promptTitle: Scalars['String']['output'];
+  promptTitleMany?: Maybe<Scalars['String']['output']>;
+  success: Scalars['String']['output'];
+  successMany?: Maybe<Scalars['String']['output']>;
 };
 
 export type KeystoneAdminUiFieldGroupMeta = {
@@ -140,34 +209,25 @@ export type KeystoneAdminUiFieldGroupMeta = {
 export type KeystoneAdminUiFieldMeta = {
   __typename?: 'KeystoneAdminUIFieldMeta';
   createView: KeystoneAdminUiFieldMetaCreateView;
-  customViewsIndex?: Maybe<Scalars['Int']['output']>;
+  customViews?: Maybe<Scalars['String']['output']>;
   description?: Maybe<Scalars['String']['output']>;
   fieldMeta?: Maybe<Scalars['JSON']['output']>;
   isFilterable: Scalars['Boolean']['output'];
   isNonNull?: Maybe<Array<KeystoneAdminUiFieldMetaIsNonNull>>;
   isOrderable: Scalars['Boolean']['output'];
   itemView?: Maybe<KeystoneAdminUiFieldMetaItemView>;
+  key: Scalars['String']['output'];
   label: Scalars['String']['output'];
   listView: KeystoneAdminUiFieldMetaListView;
-  path: Scalars['String']['output'];
   search?: Maybe<QueryMode>;
-  viewsIndex: Scalars['Int']['output'];
-};
-
-
-export type KeystoneAdminUiFieldMetaItemViewArgs = {
-  id?: InputMaybe<Scalars['ID']['input']>;
+  views: Scalars['String']['output'];
 };
 
 export type KeystoneAdminUiFieldMetaCreateView = {
   __typename?: 'KeystoneAdminUIFieldMetaCreateView';
-  fieldMode: KeystoneAdminUiFieldMetaCreateViewFieldMode;
+  fieldMode: Scalars['JSON']['output'];
+  isRequired: Scalars['JSON']['output'];
 };
-
-export enum KeystoneAdminUiFieldMetaCreateViewFieldMode {
-  Edit = 'edit',
-  Hidden = 'hidden'
-}
 
 export enum KeystoneAdminUiFieldMetaIsNonNull {
   Create = 'create',
@@ -177,15 +237,10 @@ export enum KeystoneAdminUiFieldMetaIsNonNull {
 
 export type KeystoneAdminUiFieldMetaItemView = {
   __typename?: 'KeystoneAdminUIFieldMetaItemView';
-  fieldMode?: Maybe<KeystoneAdminUiFieldMetaItemViewFieldMode>;
-  fieldPosition?: Maybe<KeystoneAdminUiFieldMetaItemViewFieldPosition>;
+  fieldMode: Scalars['JSON']['output'];
+  fieldPosition: KeystoneAdminUiFieldMetaItemViewFieldPosition;
+  isRequired: Scalars['JSON']['output'];
 };
-
-export enum KeystoneAdminUiFieldMetaItemViewFieldMode {
-  Edit = 'edit',
-  Hidden = 'hidden',
-  Read = 'read'
-}
 
 export enum KeystoneAdminUiFieldMetaItemViewFieldPosition {
   Form = 'form',
@@ -233,22 +288,22 @@ export type KeystoneAdminUiGraphQlNames = {
 
 export type KeystoneAdminUiListMeta = {
   __typename?: 'KeystoneAdminUIListMeta';
-  description?: Maybe<Scalars['String']['output']>;
+  actions: Array<KeystoneAdminUiActionMeta>;
   fields: Array<KeystoneAdminUiFieldMeta>;
   graphql: KeystoneAdminUiGraphQl;
   groups: Array<KeystoneAdminUiFieldGroupMeta>;
+  hiddenFilter?: Maybe<Scalars['JSON']['output']>;
   hideCreate: Scalars['Boolean']['output'];
   hideDelete: Scalars['Boolean']['output'];
+  hideNavigation: Scalars['Boolean']['output'];
   initialColumns: Array<Scalars['String']['output']>;
+  initialFilter?: Maybe<Scalars['JSON']['output']>;
   initialSearchFields: Array<Scalars['String']['output']>;
   initialSort?: Maybe<KeystoneAdminUiSort>;
-  isHidden: Scalars['Boolean']['output'];
   isSingleton: Scalars['Boolean']['output'];
-  itemQueryName: Scalars['String']['output'];
   key: Scalars['String']['output'];
   label: Scalars['String']['output'];
   labelField: Scalars['String']['output'];
-  listQueryName: Scalars['String']['output'];
   pageSize: Scalars['Int']['output'];
   path: Scalars['String']['output'];
   plural: Scalars['String']['output'];
@@ -273,10 +328,9 @@ export type KeystoneMeta = {
 
 export type Mutation = {
   __typename?: 'Mutation';
-  authenticateUserWithPassword?: Maybe<UserAuthenticationWithPasswordResult>;
+  authenticateWithPassword?: Maybe<AuthenticationWithPasswordResult>;
   createCategories?: Maybe<Array<Maybe<Category>>>;
   createCategory?: Maybe<Category>;
-  createInitialUser: UserAuthenticationWithPasswordSuccess;
   createProcessedOrder?: Maybe<ProcessedOrder>;
   createProcessedOrders?: Maybe<Array<Maybe<ProcessedOrder>>>;
   createProduct?: Maybe<Product>;
@@ -315,8 +369,8 @@ export type Mutation = {
 };
 
 
-export type MutationAuthenticateUserWithPasswordArgs = {
-  email: Scalars['String']['input'];
+export type MutationAuthenticateWithPasswordArgs = {
+  identity: Scalars['String']['input'];
   password: Scalars['String']['input'];
 };
 
@@ -328,11 +382,6 @@ export type MutationCreateCategoriesArgs = {
 
 export type MutationCreateCategoryArgs = {
   data: CategoryCreateInput;
-};
-
-
-export type MutationCreateInitialUserArgs = {
-  data: CreateInitialUserInput;
 };
 
 
@@ -636,6 +685,7 @@ export type ProductOrderByInput = {
 export type ProductRelateToManyForCreateInput = {
   connect?: InputMaybe<Array<ProductWhereUniqueInput>>;
   create?: InputMaybe<Array<ProductCreateInput>>;
+  set?: InputMaybe<Array<ProductWhereUniqueInput>>;
 };
 
 export type ProductRelateToManyForUpdateInput = {
@@ -697,7 +747,7 @@ export type ProductWhereUniqueInput = {
 
 export type Query = {
   __typename?: 'Query';
-  authenticatedItem?: Maybe<AuthenticatedItem>;
+  authenticatedItem?: Maybe<User>;
   categories?: Maybe<Array<Category>>;
   categoriesCount?: Maybe<Scalars['Int']['output']>;
   category?: Maybe<Category>;
@@ -902,19 +952,6 @@ export type User = {
   password?: Maybe<PasswordState>;
 };
 
-export type UserAuthenticationWithPasswordFailure = {
-  __typename?: 'UserAuthenticationWithPasswordFailure';
-  message: Scalars['String']['output'];
-};
-
-export type UserAuthenticationWithPasswordResult = UserAuthenticationWithPasswordFailure | UserAuthenticationWithPasswordSuccess;
-
-export type UserAuthenticationWithPasswordSuccess = {
-  __typename?: 'UserAuthenticationWithPasswordSuccess';
-  item: User;
-  sessionToken: Scalars['String']['output'];
-};
-
 export type UserCreateInput = {
   email?: InputMaybe<Scalars['String']['input']>;
   name?: InputMaybe<Scalars['String']['input']>;
@@ -981,6 +1018,7 @@ export type VariantOrderByInput = {
 export type VariantRelateToManyForCreateInput = {
   connect?: InputMaybe<Array<VariantWhereUniqueInput>>;
   create?: InputMaybe<Array<VariantCreateInput>>;
+  set?: InputMaybe<Array<VariantWhereUniqueInput>>;
 };
 
 export type VariantRelateToManyForUpdateInput = {
