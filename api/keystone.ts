@@ -6,6 +6,8 @@ It looks at the default export, and expects a Keystone config object.
 You can find all the config options in our docs here: https://keystonejs.com/docs/apis/config
 */
 
+import { readFileSync } from 'node:fs';
+
 import { config } from '@keystone-6/core';
 import { PrismaPg } from '@prisma/adapter-pg';
 
@@ -14,6 +16,17 @@ const DB_CONNECTION_STRING = `postgresql://${DB_URL}/keystone`;
 const IS_LOCAL_DB = ['localhost', '127.0.0.1', '[::1]'].includes(
   new URL(DB_CONNECTION_STRING).hostname
 );
+
+const getDatabaseSSL = () => {
+  if (IS_LOCAL_DB) return undefined;
+
+  const caPath = process.env.DB_CA_PATH;
+  if (!caPath) {
+    throw new Error('DB_CA_PATH must be set when connecting to a remote database');
+  }
+
+  return { ca: readFileSync(caPath, 'utf8'), rejectUnauthorized: true };
+};
 
 // Look in the schema file for how we define our lists, and how users interact with them through graphql or the Admin UI
 import { lists } from './schema';
@@ -36,7 +49,7 @@ export default withAuth(
       prismaClientOptions: () => ({
         adapter: new PrismaPg({
           connectionString: DB_CONNECTION_STRING,
-          ssl: IS_LOCAL_DB ? undefined : { rejectUnauthorized: false },
+          ssl: getDatabaseSSL(),
           connectionTimeoutMillis: 5_000
         })
       }),

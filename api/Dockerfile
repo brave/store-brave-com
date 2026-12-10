@@ -10,6 +10,12 @@ RUN chown node:node /app
 
 USER node
 
+# CA bundle for verifying the database TLS connection
+ENV DB_CA_PATH=/app/db-ca-bundle.pem
+ADD --chown=node:node \
+  https://truststore.pki.rds.amazonaws.com/us-west-2/us-west-2-bundle.pem \
+  $DB_CA_PATH
+
 COPY --chown=node:node ["package.json", "pnpm-workspace.yaml", "pnpm-lock.yaml", "./"]
 RUN pnpm ci --prod --ignore-scripts
 
