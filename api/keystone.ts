@@ -78,7 +78,7 @@ export default withAuth(
           next();
         });
 
-        app.get('/rest/sync-store', syncStore);
+        app.post('/rest/sync-store', syncStore);
 
         app.get('/rest/keys/:keyId', async (req: Request<{ keyId: string }>, res: Response) => {
           const { context } = req as typeof req & { context: Context };
