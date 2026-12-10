@@ -17,7 +17,6 @@ const IS_LOCAL_DB = ['localhost', '127.0.0.1', '[::1]'].includes(
   new URL(DB_CONNECTION_STRING).hostname
 );
 
-// CA bundle for verifying the database TLS connection, provided by the Docker image
 const getDatabaseSSL = () => {
   if (IS_LOCAL_DB) return undefined;
 
