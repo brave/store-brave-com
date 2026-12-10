@@ -1,6 +1,7 @@
 node_modules
-.keystone/admin
+.keystone/
 prisma-client
+generated
 keystone.db
 *.log
 .env

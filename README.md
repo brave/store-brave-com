@@ -124,6 +124,12 @@ pnpm run dev
 
 Running the above command will create the database if necessary and run the migrations to create the necessary tables.
 
+To create an admin user on a fresh database, set `SEED_USER_NAME`, `SEED_USER_EMAIL` and `SEED_USER_PASSWORD` in `api/.env` and start the API with the `--seed-db` flag. The user is only created if no users exist yet.
+
+```bash
+pnpm run dev --seed-db
+```
+
 You can populate the DB by going to `http://localhost:3000/sync-store` and clicking the `Sync now` button. **Note** that in our staging and production environments, images are synced to our own S3 bucket, and we do not request images directly from Printful's CDN on the storefront. However when running locally, these images _**will**_ be requested from Printful's CDN unless you've authenticated with AWS with the appropriate role.
 
 ### Start storefront (SvelteKit)

@@ -6,13 +6,12 @@ import * as Sentry from '@sentry/node';
 import dotenv from 'dotenv';
 
 import type { IncomingMessage } from 'http';
-import type { KeystoneContext } from '@keystone-6/core/types';
 import type {
   Context,
   ProductCreateInput,
   VariantCreateInput,
   ProductUpdateInput
-} from '.keystone/types';
+} from '../generated/keystone/types';
 
 type Product = ProductCreateInput & { variants?: VariantCreateInput[] };
 
@@ -198,6 +197,9 @@ export async function printfulApi(resourcePath: string, options?: RequestInit) {
   });
 
   const responseBody = await response.json();
+  if (!response.ok) {
+    throw new Error(responseBody.result);
+  }
   return responseBody.result;
 }
 
@@ -285,11 +287,10 @@ export const getDateFromXDaysAgo = (daysAgo: number): Date => {
   return pastDate;
 };
 
-export const purgeOldShippingDataKeys = async (context: KeystoneContext) => {
+export const purgeOldShippingDataKeys = async (context: Context) => {
   try {
     const date7DaysAgo = getDateFromXDaysAgo(7);
-
-    await context.prisma.ShippingDataKey.deleteMany({
+    await context.prisma.shippingDataKey.deleteMany({
       where: { createdAt: { lte: date7DaysAgo } }
     });
   } catch (e) {
